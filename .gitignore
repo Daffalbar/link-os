@@ -1,0 +1,16 @@
+build/
+dist/
+*.o
+*.obj
+*.elf
+*.bin
+*.iso
+*.img
+*.map
+*.log
+*.dump
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
