@@ -1,6 +1,8 @@
 
 #include <stdint.h>
 #include <link/limine.h>
+#include <link/shell.h>
+#include <link/terminal.h>
 
 // Limine protocol revision
 __attribute__((used, section(".limine_requests")))
@@ -54,18 +56,14 @@ void kmain() {
         halt_cpu();
     }
 
-    // Paint the screen dark blue
-    volatile uint32_t* pixels =
-        static_cast<volatile uint32_t*>(fb->address);
+    term_init(fb);
+    term_write("================================================\n"
+               "                 LINK OS v0.1\n"
+               "================================================\n\n"
+               "Kernel initialized successfully.\n"
+               "Architecture : x86_64\n"
+               "Bootloader   : Limine\n\n"
+               "Welcome to LINK OS! Ketik 'help'.\n\n");
 
-    uint32_t color = 0x00102040;
-
-    for (uint64_t y = 0; y < fb->height; y++) {
-        for (uint64_t x = 0; x < fb->width; x++) {
-            pixels[y * (fb->pitch / 4) + x] = color;
-        }
-    }
-
-    // Kernel successfully initialized
-    halt_cpu();
+    shell_run();
 }

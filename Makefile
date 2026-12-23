@@ -43,9 +43,17 @@ all: iso
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
-$(KERNEL): kernel/core/kernel.cpp boot/linker.ld include/link/limine.h | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) -c kernel/core/kernel.cpp -o $(BUILD_DIR)/kernel.o
-	$(CXX) $(LDFLAGS) $(BUILD_DIR)/kernel.o -o $(KERNEL)
+SOURCES := $(shell find kernel -name '*.cpp')
+OBJECTS := $(SOURCES:%.cpp=$(BUILD_DIR)/%.o)
+
+$(BUILD_DIR)/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
+$(KERNEL): $(OBJECTS) boot/linker.ld
+	$(CXX) $(LDFLAGS) $(OBJECTS) -o $@
+
+-include $(OBJECTS:.o=.d)
 
 iso: $(KERNEL)
 	mkdir -p $(ISO_DIR)/boot
