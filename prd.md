@@ -2,7 +2,7 @@ PRD LINK OS v1.0
 1. Tujuan dan batasan
 LINK OS adalah kernel edukasi x86_64 yang benar-benar boot lewat Limine 12.12.0, ditulis dengan C++20 freestanding dan Assembly (NASM). Dikerjakan 4 orang untuk tugas mata kuliah Sistem Operasi, dengan tenggat 1 bulan.
 Repo: https://github.com/Daffalbar/link-os
-Kondisi awal: kernel boot di QEMU dan mewarnai framebuffer. Belum ada teks, input, interrupt, maupun manajemen memori. Boot di VirtualBox dan UEFI belum diuji.
+Kondisi awal: kernel boot di QEMU. Terminal teks, keyboard PS/2 (polling), shell (help, clear, echo), Makefile multi-file untuk C++, dan kernel/lib/ (memcpy, memmove, memset, memcmp) sudah ada. Belum ada aturan NASM di Makefile, stub modul B-D, interrupt, maupun manajemen memori. Boot di VirtualBox dan UEFI belum diuji.
 2. Scope
 Prioritas	Fitur	Selesai jika
 Wajib	Terminal teks	teks, newline, backspace, dan scroll tampil benar
@@ -67,7 +67,9 @@ Minggu	Target gabungan
 2	Timer, keyboard, shell dasar, page allocator dan heap
 3	Context switch, Round Robin, semaphore, RAM filesystem
 4	Integrasi, uji VirtualBox, dokumentasi, latihan demo. Tidak ada fitur baru
-Keyboard boleh memakai polling PS/2 dulu selama IRQ belum siap.
+Keyboard saat ini memakai polling PS/2; ganti ke IRQ1 setelah modul B siap. Setelah scheduler ada, kbd_getchar() memanggil proc_yield() saat menunggu.
+
+Perintah shell baru (uptime, mem, ps, kill, ls, dan lainnya) ditambahkan oleh anggota A di kernel/shell/; anggota B, C, dan D cukup menyediakan fungsinya.
 6. Aturan kerja
 • Satu fitur satu branch, misalnya feat/terminal.
 • Merge ke main hanya jika make clean && make berhasil dan sudah diuji di QEMU.
