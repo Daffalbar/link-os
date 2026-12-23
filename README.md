@@ -4,7 +4,7 @@
 
 Proyek ini bertujuan untuk memahami cara kerja sistem operasi dari tingkat dasar, mulai dari proses booting, pengelolaan memori, penanganan input perangkat keras, hingga manajemen proses dan sinkronisasi.
 
-Saat ini, LINK OS masih berada pada tahap awal pengembangan. Kernel sudah berhasil melakukan booting melalui Limine Bootloader dan menampilkan output melalui framebuffer.
+Saat ini, LINK OS masih berada pada tahap awal pengembangan. Kernel sudah berhasil melakukan booting melalui Limine Bootloader dan menyediakan terminal teks, input keyboard PS/2, serta shell dasar.
 
 ---
 
@@ -20,9 +20,9 @@ Saat ini, LINK OS masih berada pada tahap awal pengembangan. Kernel sudah berhas
 | Bootable ISO generation | Selesai |
 | Booting with QEMU | Berhasil |
 | Framebuffer initialization | Berhasil |
-| Text renderer | Belum |
-| Keyboard driver | Belum |
-| Command-line shell | Belum |
+| Text renderer | Versi dasar |
+| Keyboard driver | Versi dasar |
+| Command-line shell | Versi dasar |
 | Memory management | Belum |
 | Process management | Belum |
 | Synchronization | Belum |
@@ -32,7 +32,7 @@ Saat ini, LINK OS masih berada pada tahap awal pengembangan. Kernel sudah berhas
 
 - **Architecture:** x86_64
 - **Programming Language:** C++20
-- **Assembly:** NASM
+- **Assembly:** NASM (direncanakan)
 - **Bootloader:** Limine
 - **Compiler:** GCC / G++
 - **Build System:** GNU Make
@@ -44,35 +44,17 @@ Saat ini, LINK OS masih berada pada tahap awal pengembangan. Kernel sudah berhas
 
 ```text
 link-os/
-├── boot/
-│   ├── limine.conf
-│   └── linker.ld
-│
-├── include/
-│   └── link/
-│       └── limine.h
-│
+├── boot/            # limine.conf, linker.ld
+├── include/link/    # header kernel
 ├── kernel/
-│   ├── arch/
-│   │   └── x86_64/
-│   ├── core/
-│   │   └── kernel.cpp
-│   ├── drivers/
-│   ├── fs/
-│   ├── memory/
-│   ├── process/
-│   ├── shell/
-│   └── sync/
-│
-├── scripts/
-├── tools/
-│   └── limine/
-├── user/
-│   └── programs/
-│
+│   ├── core/        # kernel.cpp
+│   ├── drivers/     # terminal, keyboard, font
+│   ├── lib/         # memcpy, memset, dll.
+│   └── shell/       # shell.cpp
+├── tools/limine/
 ├── Makefile
-├── README.md
-└── LICENSE
+├── prd.md
+└── README.md
 ```
 
 ### Directory Description
@@ -82,6 +64,7 @@ link-os/
 | `boot/` | Bootloader configuration and kernel linker script |
 | `include/` | Header files used by the kernel |
 | `kernel/core/` | Main kernel implementation |
+| `kernel/lib/` | Basic memory functions |
 | `kernel/arch/` | Architecture-specific implementation |
 | `kernel/drivers/` | Hardware drivers |
 | `kernel/memory/` | Memory management |
@@ -203,7 +186,13 @@ QEMU will start a virtual machine and boot LINK OS from the generated ISO.
 
 **Expected result at the current development stage:**
 
-The virtual machine displays a dark blue screen. This indicates that the bootloader successfully loaded the kernel and the kernel successfully wrote to the framebuffer.
+The virtual machine displays the LINK OS banner and a `link@localhost:~$` prompt.
+
+| Command | Function |
+|---|---|
+| `help` | List available commands |
+| `clear` | Clear the screen |
+| `echo <text>` | Print text |
 
 Press `Ctrl + C` in the terminal to stop QEMU.
 
@@ -232,13 +221,17 @@ make clean
 Recommended Git workflow:
 
 ```bash
+git checkout main
 git pull origin main
+git checkout -b feat/your-feature
 
-# Make your changes
+# Make your changes, then test
+make clean && make run
 
 git add .
 git commit -m "feat: describe your changes"
-git push origin main
+git push -u origin feat/your-feature
+# Open a pull request to main
 ```
 
 Avoid committing generated build files unless the team explicitly decides otherwise.
@@ -296,6 +289,10 @@ The following features are planned for future development.
 - Hardware interaction and kernel functionality must be implemented directly.
 - Features should represent actual kernel functionality, not merely simulated output.
 - QEMU is the current development and testing environment.
+- Keyboard input currently uses PS/2 polling; it will move to IRQ1 once the IDT is ready.
+- The terminal font is `font8x8` by Daniel Hepper (public domain).
+
+See [prd.md](prd.md) for scope, module contracts, and task distribution.
 
 ## Team
 
