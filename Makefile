@@ -1,5 +1,6 @@
 
 CXX = g++
+ASM = nasm
 
 BUILD_DIR = build
 ISO_DIR = $(BUILD_DIR)/iso
@@ -14,7 +15,7 @@ CXXFLAGS = \
     -Wall \
     -Wextra \
     -ffreestanding \
--fno-builtin \
+    -fno-builtin \
     -fno-exceptions \
     -fno-rtti \
     -fno-stack-protector \
@@ -29,6 +30,8 @@ CXXFLAGS = \
     -mno-80387 \
     -Iinclude
 
+ASMFLAGS = -f elf64
+
 LDFLAGS = \
     -nostdlib \
     -static \
@@ -40,18 +43,25 @@ LDFLAGS = \
 
 all: iso
 
+SOURCES := $(shell find kernel -name '*.cpp')
+ASM_SOURCES := $(shell find kernel -name '*.asm')
+
+OBJECTS := $(SOURCES:%.cpp=$(BUILD_DIR)/%.o)
+ASM_OBJECTS := $(patsubst %.asm,$(BUILD_DIR)/%_asm.o,$(ASM_SOURCES))
+
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
-
-SOURCES := $(shell find kernel -name '*.cpp')
-OBJECTS := $(SOURCES:%.cpp=$(BUILD_DIR)/%.o)
 
 $(BUILD_DIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
-$(KERNEL): $(OBJECTS) boot/linker.ld
-	$(CXX) $(LDFLAGS) $(OBJECTS) -o $@
+$(BUILD_DIR)/%_asm.o: %.asm
+	@mkdir -p $(dir $@)
+	$(ASM) $(ASMFLAGS) $< -o $@
+
+$(KERNEL): $(OBJECTS) $(ASM_OBJECTS) boot/linker.ld
+	$(CXX) $(LDFLAGS) $(OBJECTS) $(ASM_OBJECTS) -o $@
 
 -include $(OBJECTS:.o=.d)
 
@@ -67,7 +77,7 @@ iso: $(KERNEL)
 	cp $(LIMINE_DIR)/limine-uefi-cd.bin $(ISO_DIR)/boot/
 	cp $(LIMINE_DIR)/BOOTX64.EFI $(ISO_DIR)/EFI/BOOT/
 
-		xorriso -as mkisofs \
+	xorriso -as mkisofs \
 		-R -r -J \
 		-hfsplus -apm-block-size 2048 \
 		-b boot/limine-bios-cd.bin \
@@ -75,10 +85,11 @@ iso: $(KERNEL)
 		--efi-boot boot/limine-uefi-cd.bin \
 		-efi-boot-part --efi-boot-image --protective-msdos-label \
 		$(ISO_DIR) -o $(ISO)
+
 	./$(LIMINE_DIR)/limine bios-install $(ISO)
 
 run: iso
-	qemu-system-x86_64 -M q35 -m 512M -cdrom $(ISO) -boot d
+	qemu-system-x86_64 -M pc -m 512M -cdrom $(ISO) -boot d
 
 clean:
 	rm -rf $(BUILD_DIR)
