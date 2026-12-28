@@ -3,6 +3,7 @@
 #include <link/limine.h>
 #include <link/shell.h>
 #include <link/terminal.h>
+#include "link/process.h"
 
 // Limine protocol revision
 __attribute__((used, section(".limine_requests")))
@@ -64,6 +65,8 @@ void kmain() {
                "Architecture : x86_64\n"
                "Bootloader   : Limine\n\n"
                "Welcome to LINK OS! Ketik 'help'.\n\n");
+
+    proc_init();
 
     shell_run();
 }

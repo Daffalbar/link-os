@@ -50,8 +50,14 @@ $(BUILD_DIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
-$(KERNEL): $(OBJECTS) boot/linker.ld
-	$(CXX) $(LDFLAGS) $(OBJECTS) -o $@
+ASM_OBJ := build/kernel/process/switch.o
+
+$(ASM_OBJ): kernel/process/switch.asm
+	@mkdir -p $(dir $@)
+	nasm -f elf64 $< -o $@
+
+$(KERNEL): $(OBJECTS) $(ASM_OBJ) boot/linker.ld
+	$(CXX) $(LDFLAGS) $(OBJECTS) $(ASM_OBJ) -o $@
 
 -include $(OBJECTS:.o=.d)
 
