@@ -1,9 +1,11 @@
-
 #include <stdint.h>
 #include <link/limine.h>
+#include <link/memory.h>
+#include <link/ramfs.h>
+#include <link/string.h>
 #include <link/shell.h>
 #include <link/terminal.h>
-#include "link/process.h"
+#include <link/process.h>
 
 // Limine protocol revision
 __attribute__((used, section(".limine_requests")))
@@ -65,6 +67,47 @@ void kmain() {
                "Architecture : x86_64\n"
                "Bootloader   : Limine\n\n"
                "Welcome to LINK OS! Ketik 'help'.\n\n");
+
+    memory_init();
+
+    // TES SEMENTARA modul C
+    void* a = pmm_alloc_page();
+    void* b = pmm_alloc_page();
+    bool ok = a && b && a != b;
+    if (ok) {
+        *static_cast<volatile char*>(a) = 'x';  // halaman bisa ditulis
+        pmm_free_page(a);
+        ok = pmm_alloc_page() == a;             // halaman bekas dipakai lagi
+        pmm_free_page(a);
+        pmm_free_page(b);
+        pmm_free_page(b);                       // double free harus diabaikan
+        ok = ok && pmm_used_pages() == 0 && pmm_total_pages() > 0;
+    }
+    term_write(ok ? "[TES PMM] OK\n" : "[TES PMM] GAGAL\n");
+
+    void* x = kmalloc(20);
+    void* y = kmalloc(5000);  // lebih besar dari 1 page
+    bool heap_ok = x && y && x != y;
+    if (heap_ok) {
+        kfree(x);
+        heap_ok = kmalloc(20) == x;  // tempat bekas dipakai lagi
+        kfree(x);
+        kfree(x);                    // double free harus diabaikan
+        kfree(y);
+        void* z = kmalloc(8000);     // muat di awal jika potongan digabung
+        heap_ok = heap_ok && z == x;
+        kfree(z);
+    }
+    term_write(heap_ok ? "[TES HEAP] OK\n" : "[TES HEAP] GAGAL\n");
+
+    char buf[16];
+    bool fs_ok = fs_create("a.txt") == 0 && fs_create("a.txt") < 0 &&
+                 fs_write("a.txt", "halo", 4) == 4 &&
+                 fs_read("a.txt", buf, sizeof(buf)) == 4 &&
+                 memcmp(buf, "halo", 4) == 0 &&
+                 fs_remove("a.txt") == 0 &&
+                 fs_read("a.txt", buf, sizeof(buf)) < 0;
+    term_write(fs_ok ? "[TES FS] OK\n" : "[TES FS] GAGAL\n");
 
     proc_init();
 
