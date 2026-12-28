@@ -56,18 +56,34 @@ $(BUILD_DIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
+<<<<<<< HEAD
 $(BUILD_DIR)/%_asm.o: %.asm
 	@mkdir -p $(dir $@)
 	$(ASM) $(ASMFLAGS) $< -o $@
 
 $(KERNEL): $(OBJECTS) $(ASM_OBJECTS) boot/linker.ld
 	$(CXX) $(LDFLAGS) $(OBJECTS) $(ASM_OBJECTS) -o $@
+=======
+ASM_OBJ := build/kernel/process/switch.o
+
+$(ASM_OBJ): kernel/process/switch.asm
+	@mkdir -p $(dir $@)
+	nasm -f elf64 $< -o $@
+
+$(KERNEL): $(OBJECTS) $(ASM_OBJ) boot/linker.ld
+	$(CXX) $(LDFLAGS) $(OBJECTS) $(ASM_OBJ) -o $@
+>>>>>>> b814f52d914e2cc986330b386a1a81d31fe8b6c9
 
 -include $(OBJECTS:.o=.d)
 
 iso: $(KERNEL)
 	mkdir -p $(ISO_DIR)/boot
-	mkdir -p $(ISO_DIR)/EFI/BOOT
+$(BUILD_DIR)/%_asm.o: %.asm
+	@mkdir -p $(dir $@)
+	$(ASM) $(ASMFLAGS) $< -o $@
+
+$(KERNEL): $(OBJECTS) $(ASM_OBJECTS) boot/linker.ld
+	$(CXX) $(LDFLAGS) $(OBJECTS) $(ASM_OBJECTS) -o $@	mkdir -p $(ISO_DIR)/EFI/BOOT
 
 	cp $(KERNEL) $(ISO_DIR)/boot/link-os.elf
 	cp boot/limine.conf $(ISO_DIR)/limine.conf
