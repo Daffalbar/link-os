@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <link/keyboard.h>
+#include <link/process.h>
 
 // Driver keyboard PS/2 dengan polling. Nanti diganti IRQ1 setelah IDT siap.
 namespace {
@@ -23,6 +24,7 @@ char kbd_getchar() {
     while (true) {
         uint8_t status = inb(0x64);
         if (!(status & 0x01)) {  // belum ada data
+            proc_yield();  // beri giliran ke proses lain
             asm volatile("pause");
             continue;
         }
