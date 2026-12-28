@@ -43,47 +43,40 @@ LDFLAGS = \
 
 all: iso
 
+# Source files
 SOURCES := $(shell find kernel -name '*.cpp')
 ASM_SOURCES := $(shell find kernel -name '*.asm')
 
-OBJECTS := $(SOURCES:%.cpp=$(BUILD_DIR)/%.o)
+# Object files
+OBJECTS := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(SOURCES))
 ASM_OBJECTS := $(patsubst %.asm,$(BUILD_DIR)/%_asm.o,$(ASM_SOURCES))
 
+# Build directory
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
+# Compile C++ files
 $(BUILD_DIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
-<<<<<<< HEAD
+# Compile Assembly files
 $(BUILD_DIR)/%_asm.o: %.asm
 	@mkdir -p $(dir $@)
 	$(ASM) $(ASMFLAGS) $< -o $@
 
+# Link kernel
 $(KERNEL): $(OBJECTS) $(ASM_OBJECTS) boot/linker.ld
-	$(CXX) $(LDFLAGS) $(OBJECTS) $(ASM_OBJECTS) -o $@
-=======
-ASM_OBJ := build/kernel/process/switch.o
-
-$(ASM_OBJ): kernel/process/switch.asm
 	@mkdir -p $(dir $@)
-	nasm -f elf64 $< -o $@
+	$(CXX) $(LDFLAGS) $(OBJECTS) $(ASM_OBJECTS) -o $@
 
-$(KERNEL): $(OBJECTS) $(ASM_OBJ) boot/linker.ld
-	$(CXX) $(LDFLAGS) $(OBJECTS) $(ASM_OBJ) -o $@
->>>>>>> b814f52d914e2cc986330b386a1a81d31fe8b6c9
-
+# Include dependency files
 -include $(OBJECTS:.o=.d)
 
+# Create bootable ISO
 iso: $(KERNEL)
 	mkdir -p $(ISO_DIR)/boot
-$(BUILD_DIR)/%_asm.o: %.asm
-	@mkdir -p $(dir $@)
-	$(ASM) $(ASMFLAGS) $< -o $@
-
-$(KERNEL): $(OBJECTS) $(ASM_OBJECTS) boot/linker.ld
-	$(CXX) $(LDFLAGS) $(OBJECTS) $(ASM_OBJECTS) -o $@	mkdir -p $(ISO_DIR)/EFI/BOOT
+	mkdir -p $(ISO_DIR)/EFI/BOOT
 
 	cp $(KERNEL) $(ISO_DIR)/boot/link-os.elf
 	cp boot/limine.conf $(ISO_DIR)/limine.conf
@@ -104,8 +97,10 @@ $(KERNEL): $(OBJECTS) $(ASM_OBJECTS) boot/linker.ld
 
 	./$(LIMINE_DIR)/limine bios-install $(ISO)
 
+# Run with QEMU
 run: iso
 	qemu-system-x86_64 -M pc -m 512M -cdrom $(ISO) -boot d
 
+# Clean build files
 clean:
 	rm -rf $(BUILD_DIR)
