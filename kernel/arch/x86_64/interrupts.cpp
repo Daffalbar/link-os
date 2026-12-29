@@ -105,9 +105,11 @@ void irq_dispatch(InterruptFrame* frame) {
         irq0_debug_counter++;
     }
 
+    // EOI dikirim dulu: handler timer bisa pindah proses dan tidak langsung kembali.
+    pic_send_eoi((uint8_t)irq);
+
     if (irq_handlers[irq] != nullptr) {
         irq_handlers[irq]();
     }
 
-    pic_send_eoi((uint8_t)irq);
 }

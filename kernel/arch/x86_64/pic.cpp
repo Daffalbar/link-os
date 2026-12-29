@@ -29,7 +29,11 @@ static inline void io_wait() {
 }
 
 // Inisialisasi dan remapping PIC
+void lapic_enable_pic();
+
 void pic_remap() {
+    lapic_enable_pic();  // buka jalur interrupt PIC di Local APIC
+
     // ICW1: mulai proses inisialisasi
     outb(0x20, 0x11);
     io_wait();
